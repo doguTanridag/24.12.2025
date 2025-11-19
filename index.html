@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doğum Günü Sürprizi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 50%, #0f2847 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .bar-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 70px;
+            height: 220px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 35px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), 
+                        inset 0 0 30px rgba(255, 255, 255, 0.05),
+                        0 0 60px rgba(255, 107, 107, 0.2);
+        }
+
+        .bar-fill-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            overflow: hidden;
+            transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .bar-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(180deg, 
+                #ff6b6b 0%, 
+                #ff8e8e 30%, 
+                #ffb3b3 60%, 
+                #ff6b6b 100%);
+            border-radius: 0 0 32px 32px;
+        }
+
+        .bar-wave {
+            position: absolute;
+            top: -15px;
+            left: -50%;
+            width: 200%;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: wave 1.5s ease-in-out infinite;
+        }
+
+        .bar-wave2 {
+            animation-delay: -0.75s;
+            background: rgba(255, 255, 255, 0.3);
+            top: -10px;
+        }
+
+        .bar-shine {
+            position: absolute;
+            top: 0;
+            left: 5px;
+            width: 15px;
+            height: 100%;
+            background: linear-gradient(180deg, 
+                rgba(255,255,255,0.4) 0%, 
+                rgba(255,255,255,0.1) 50%, 
+                rgba(255,255,255,0.4) 100%);
+            border-radius: 10px;
+        }
+
+        .bar-bubbles {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+        }
+
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            animation: rise 2.5s ease-in infinite;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            50% { transform: translateX(-25%) rotate(3deg); }
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1); opacity: 0.7; }
+            100% { transform: translateY(-220px) scale(0); opacity: 0; }
+        }
+
+        .bar-text {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            white-space: nowrap;
+        }
+
+        .bar-icon {
+            position: absolute;
+            top: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            animation: heartbeat 1s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            25% { transform: translateX(-50%) scale(1.3); }
+            50% { transform: translateX(-50%) scale(1); }
+            75% { transform: translateX(-50%) scale(1.2); }
+        }
+
+        .info {
+            position: fixed;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 13px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .powered {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 11px;
+            font-style: italic;
+            letter-spacing: 1px;
+        }
+
+        .birthday-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            text-align: center;
+            color: white;
+            opacity: 0;
+            transition: all 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .birthday-message.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        .birthday-message h1 {
+            font-size: 3.2em;
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff, #ff6b6b);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientMove 3s ease-in-out infinite;
+            margin-bottom: 20px;
+            text-shadow: none;
+        }
+
+        .birthday-message h2 {
+            font-size: 2.8em;
+            color: #ff9ff3;
+            text-shadow: 0 0 40px rgba(255, 159, 243, 0.8),
+                         0 0 80px rgba(255, 159, 243, 0.4);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .birthday-message .date {
+            font-size: 1.3em;
+            color: #feca57;
+            margin-top: 20px;
+            text-shadow: 0 0 30px rgba(254, 202, 87, 0.8);
+            letter-spacing: 2px;
+        }
+
+        @keyframes gradientMove {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div class="bar-container">
+        <div class="bar-icon">💖</div>
+        <div class="bar-fill-container" id="barFillContainer">
+            <div class="bar-fill">
+                <div class="bar-wave"></div>
+                <div class="bar-wave bar-wave2"></div>
+                <div class="bar-shine"></div>
+                <div class="bar-bubbles" id="barBubbles"></div>
+            </div>
+        </div>
+        <div class="bar-text" id="barText">%0</div>
+    </div>
+
+    <div class="birthday-message" id="birthdayMessage">
+        <h1>🎂 Doğum Günün Kutlu Olsun 🎂</h1>
+        <h2>Balım 💕</h2>
+        <div class="date">✨ 24 Aralık 2025 ✨</div>
+    </div>
+
+    <div class="info">🖱️ Tıkla: Kalp & Çiçek | Orta Tekerlek: Gökkuşağı</div>
+    <div class="powered">powered by d0guCore</div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const barFillContainer = document.getElementById('barFillContainer');
+        const barText = document.getElementById('barText');
+        const barBubbles = document.getElementById('barBubbles');
+        const birthdayMessage = document.getElementById('birthdayMessage');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const planets = [];
+        let barValue = 0;
+        let messageShown = false;
+
+        function createBubble() {
+            if (barValue > 5) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = Math.random() * 50 + 10 + 'px';
+                bubble.style.bottom = '10px';
+                bubble.style.width = bubble.style.height = Math.random() * 6 + 3 + 'px';
+                bubble.style.animationDuration = Math.random() * 1.5 + 1.5 + 's';
+                barBubbles.appendChild(bubble);
+                setTimeout(() => bubble.remove(), 3000);
+            }
+        }
+
+        setInterval(createBubble, 200);
+
+        class Planet {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 60 + 30;
+                this.color1 = `hsl(${Math.random() * 360}, 40%, 30%)`;
+                this.color2 = `hsl(${Math.random() * 360}, 50%, 20%)`;
+                this.hasRing = Math.random() > 0.6;
+                this.ringColor = `hsla(${Math.random() * 60 + 30}, 50%, 60%, 0.4)`;
+                this.glowColor = `hsla(${Math.random() * 360}, 60%, 50%, 0.3)`;
+            }
+
+            draw() {
+                ctx.save();
+                
+                ctx.shadowColor = this.glowColor;
+                ctx.shadowBlur = 40;
+                
+                const gradient = ctx.createRadialGradient(
+                    this.x - this.size * 0.3, 
+                    this.y - this.size * 0.3, 
+                    0, 
+                    this.x, 
+                    this.y, 
+                    this.size
+                );
+                gradient.addColorStop(0, this.color1);
+                gradient.addColorStop(1, this.color2);
+                
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                
+                if (this.hasRing) {
+                    ctx.beginPath();
+                    ctx.ellipse(this.x, this.y, this.size * 1.8, this.size * 0.4, Math.PI * 0.1, 0, Math.PI * 2);
+                    ctx.strokeStyle = this.ringColor;
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                }
+                
+                ctx.restore();
+            }
+        }
+
+        class Nebula {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 200 + 100;
+                this.hue = Math.random() * 360;
+                this.opacity = Math.random() * 0.1 + 0.05;
+            }
+
+            draw() {
+                ctx.save();
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+                gradient.addColorStop(0, `hsla(${this.hue}, 70%, 50%, ${this.opacity})`);
+                gradient.addColorStop(0.5, `hsla(${this.hue + 30}, 60%, 40%, ${this.opacity * 0.5})`);
+                gradient.addColorStop(1, 'transparent');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        const nebulas = [];
+        for (let i = 0; i < 5; i++) {
+            nebulas.push(new Nebula());
+        }
+
+        for (let i = 0; i < 4; i++) {
+            planets.push(new Planet());
+        }
+
+        class Heart {
+            constructor(x, y) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || canvas.height + 50;
+                this.size = Math.random() * 25 + 12;
+                this.speedY = Math.random() * 2.5 + 1.5;
+                this.speedX = (Math.random() - 0.5) * 1.5;
+                this.opacity = 1;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.04;
+                this.hue = Math.random() * 60 + 330;
+                this.type = 'heart';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.globalAlpha = this.opacity;
+
+                ctx.beginPath();
+                const s = this.size;
+                ctx.moveTo(0, s * 0.3);
+                ctx.bezierCurveTo(-s * 0.5, -s * 0.3, -s, s * 0.1, 0, s);
+                ctx.bezierCurveTo(s, s * 0.1, s * 0.5, -s * 0.3, 0, s * 0.3);
+                ctx.closePath();
+
+                const gradient = ctx.createRadialGradient(0, s * 0.3, 0, 0, s * 0.3, s);
+                gradient.addColorStop(0, `hsla(${this.hue}, 100%, 75%, 1)`);
+                gradient.addColorStop(1, `hsla(${this.hue}, 85%, 55%, 1)`);
+                
+                ctx.fillStyle = gradient;
+                ctx.shadowColor = `hsla(${this.hue}, 100%, 65%, 0.6)`;
+                ctx.shadowBlur = 25;
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                if (this.y < -50) this.opacity -= 0.025;
+                return this.opacity > 0;
+            }
+        }
+
+        class Flower {
+            constructor(x, y) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || canvas.height + 50;
+                this.size = Math.random() * 18 + 10;
+                this.speedY = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 1.2;
+                this.opacity = 1;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.025;
+                this.petalCount = Math.floor(Math.random() * 3) + 5;
+                this.hue = Math.random() * 360;
+                this.type = 'flower';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.globalAlpha = this.opacity;
+
+                for (let i = 0; i < this.petalCount; i++) {
+                    ctx.save();
+                    ctx.rotate((i * Math.PI * 2) / this.petalCount);
+                    ctx.beginPath();
+                    ctx.ellipse(0, -this.size * 0.7, this.size * 0.3, this.size * 0.6, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${this.hue + i * 10}, 85%, 70%, 0.9)`;
+                    ctx.shadowColor = `hsla(${this.hue}, 100%, 65%, 0.5)`;
+                    ctx.shadowBlur = 15;
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.size * 0.25, 0, Math.PI * 2);
+                ctx.fillStyle = '#feca57';
+                ctx.shadowColor = '#feca57';
+                ctx.shadowBlur = 10;
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                if (this.y < -50) this.opacity -= 0.025;
+                return this.opacity > 0;
+            }
+        }
+
+        class Rainbow {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.length = 0;
+                this.maxLength = Math.max(canvas.width, canvas.height) * 1.8;
+                this.opacity = 1;
+                this.angle = (Math.random() * 0.3 - 0.15);
+                this.type = 'rainbow';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                const colors = ['#ff0000', '#ff7f00', '#ffff00', '#00ff00', '#0000ff', '#4b0082', '#9400d3'];
+                const bandWidth = 6;
+
+                for (let i = 0; i < colors.length; i++) {
+                    const offset = (i - colors.length / 2 + 0.5) * bandWidth;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(-this.length, offset);
+                    ctx.lineTo(this.length, offset);
+                    ctx.strokeStyle = colors[i];
+                    ctx.lineWidth = bandWidth;
+                    ctx.lineCap = 'round';
+                    ctx.shadowColor = colors[i];
+                    ctx.shadowBlur = 12;
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            update() {
+                if (this.length < this.maxLength) {
+                    this.length += 40;
+                } else {
+                    this.opacity -= 0.025;
+                }
+                return this.opacity > 0;
+            }
+        }
+
+        class Confetti {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 12 + 6;
+                this.speedY = Math.random() * -18 - 8;
+                this.speedX = (Math.random() - 0.5) * 12;
+                this.gravity = 0.35;
+                this.opacity = 1;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.25;
+                this.hue = Math.random() * 360;
+                this.type = 'confetti';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = `hsl(${this.hue}, 100%, 65%)`;
+                ctx.shadowColor = `hsl(${this.hue}, 100%, 65%)`;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size / 2);
+                ctx.restore();
+            }
+
+            update() {
+                this.speedY += this.gravity;
+                this.y += this.speedY;
+                this.x += this.speedX;
+                this.rotation += this.rotationSpeed;
+                if (this.y > canvas.height + 50) this.opacity = 0;
+                return this.opacity > 0;
+            }
+        }
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.twinkle = Math.random() * Math.PI * 2;
+                this.twinkleSpeed = Math.random() * 0.05 + 0.02;
+                this.type = 'star';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = 0.4 + Math.sin(this.twinkle) * 0.6;
+                ctx.fillStyle = '#fff';
+                ctx.shadowColor = '#fff';
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.twinkle += this.twinkleSpeed;
+                return true;
+            }
+        }
+
+        class Sparkle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 4 + 2;
+                this.life = 1;
+                this.decay = Math.random() * 0.03 + 0.02;
+                this.hue = Math.random() * 60 + 30;
+                this.type = 'sparkle';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.strokeStyle = `hsl(${this.hue}, 100%, 80%)`;
+                ctx.shadowColor = `hsl(${this.hue}, 100%, 70%)`;
+                ctx.shadowBlur = 15;
+                ctx.lineWidth = 2;
+                
+                ctx.beginPath();
+                ctx.moveTo(this.x - this.size * this.life, this.y);
+                ctx.lineTo(this.x + this.size * this.life, this.y);
+                ctx.moveTo(this.x, this.y - this.size * this.life);
+                ctx.lineTo(this.x, this.y + this.size * this.life);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+
+            update() {
+                this.life -= this.decay;
+                return this.life > 0;
+            }
+        }
+
+        class BigHeart {
+            constructor() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height / 2;
+                this.size = 0;
+                this.maxSize = 150;
+                this.opacity = 0;
+                this.phase = 'growing';
+                this.type = 'bigheart';
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.globalAlpha = this.opacity;
+
+                ctx.beginPath();
+                const s = this.size;
+                ctx.moveTo(0, s * 0.3);
+                ctx.bezierCurveTo(-s * 0.5, -s * 0.3, -s, s * 0.1, 0, s);
+                ctx.bezierCurveTo(s, s * 0.1, s * 0.5, -s * 0.3, 0, s * 0.3);
+                ctx.closePath();
+
+                const gradient = ctx.createRadialGradient(0, s * 0.3, 0, 0, s * 0.3, s);
+                gradient.addColorStop(0, 'rgba(255, 150, 200, 1)');
+                gradient.addColorStop(1, 'rgba(255, 80, 120, 1)');
+                
+                ctx.fillStyle = gradient;
+                ctx.shadowColor = 'rgba(255, 100, 150, 0.8)';
+                ctx.shadowBlur = 60;
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            update() {
+                if (this.phase === 'growing') {
+                    this.size += 8;
+                    this.opacity = Math.min(1, this.opacity + 0.05);
+                    if (this.size >= this.maxSize) {
+                        this.phase = 'fading';
+                    }
+                } else {
+                    this.opacity -= 0.03;
+                }
+                return this.opacity > 0;
+            }
+        }
+
+        function triggerCelebration() {
+            particles.push(new BigHeart());
+            
+            setTimeout(() => {
+                birthdayMessage.classList.add('show');
+            }, 1000);
+            
+            for (let i = 0; i < 200; i++) {
+                setTimeout(() => {
+                    particles.push(new Confetti(
+                        Math.random() * canvas.width,
+                        canvas.height
+                    ));
+                }, 1000 + i * 10);
+            }
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    particles.push(new Sparkle(
+                        Math.random() * canvas.width,
+                        Math.random() * canvas.height
+                    ));
+                }, 1000 + i * 50);
+            }
+        }
+
+        function updateBar() {
+            barValue = Math.max(0, barValue - 0.015);
+            barFillContainer.style.height = barValue + '%';
+            barText.textContent = '%' + Math.floor(barValue);
+
+            if (barValue >= 99.5 && !messageShown) {
+                barValue = 100;
+                messageShown = true;
+                triggerCelebration();
+            }
+
+            if (barValue < 20 && messageShown) {
+                messageShown = false;
+                birthdayMessage.classList.remove('show');
+            }
+        }
+
+        function addBarValue(amount) {
+            barValue = Math.min(100, barValue + amount);
+        }
+
+        for (let i = 0; i < 150; i++) {
+            particles.push(new Star());
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            nebulas.forEach(n => n.draw());
+            planets.forEach(p => p.draw());
+
+            if (Math.random() < 0.06) {
+                particles.push(Math.random() > 0.5 ? new Heart() : new Flower());
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].draw();
+                if (!particles[i].update()) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            updateBar();
+            requestAnimationFrame(animate);
+        }
+
+        canvas.addEventListener('click', (e) => {
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    const x = e.clientX + (Math.random() - 0.5) * 80;
+                    const y = e.clientY + (Math.random() - 0.5) * 80;
+                    particles.push(Math.random() > 0.5 ? new Heart(x, y) : new Flower(x, y));
+                    
+                    if (Math.random() > 0.5) {
+                        particles.push(new Sparkle(
+                            e.clientX + (Math.random() - 0.5) * 100,
+                            e.clientY + (Math.random() - 0.5) * 100
+                        ));
+                    }
+                }, i * 30);
+            }
+            addBarValue(15);
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 1) {
+                e.preventDefault();
+                particles.push(new Rainbow(e.clientX, e.clientY));
+                addBarValue(30);
+            }
+        });
+
+        canvas.addEventListener('auxclick', (e) => {
+            if (e.button === 1) {
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        for (let i = 0; i < 20; i++) {
+            const p = Math.random() > 0.5 ? new Heart() : new Flower();
+            p.y = Math.random() * canvas.height;
+            particles.push(p);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
